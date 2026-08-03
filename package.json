@@ -7,6 +7,7 @@
   "scripts": {
     "ping": "tsx src/ping.ts",
     "whoami": "tsx src/whoami.ts",
+    "test": "node --import tsx --test src/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,0 +1,29 @@
+{
+  "person": {
+    "name": "Your name",
+    "chatId": "your-telegram-chat-id",
+    "timezone": "Europe/Lisbon"
+  },
+  "gainGoals": [
+    {
+      "id": "short-slug",
+      "behavior": "The behavior to build",
+      "target": "20 min/day",
+      "cadence": "daily",
+      "window": "when it fits, e.g. evening ~20:00",
+      "cue": "optional trigger that fires it",
+      "expires": null
+    }
+  ],
+  "removeGoals": [
+    {
+      "id": "short-slug",
+      "behavior": "The behavior to reduce",
+      "strategy": "taper",
+      "baselinePerDay": null,
+      "targetPerDay": "3-4/day",
+      "horizon": "1 month",
+      "window": "high-risk window(s) where the urge hits"
+    }
+  ]
+}
