@@ -1,0 +1,20 @@
+{
+  "name": "positive-coercion-agent",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Proactive behavioral-nudge agent on Telegram — the runnable rail for the Positive Coercion system.",
+  "scripts": {
+    "ping": "tsx src/ping.ts",
+    "whoami": "tsx src/whoami.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
