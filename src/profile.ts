@@ -1,5 +1,8 @@
-import { readFileSync } from "node:fs";
-import type { GainGoal, Person, Profile, RemoveGoal } from "./types.js";
+import { readFileSync, writeFileSync } from "node:fs";
+import type { Direction, Goal, NewGoal, Person, Profile } from "./types.js";
+
+/** The local (gitignored) profile. */
+const PROFILE_PATH = "data/profile.json";
 
 function fail(msg: string): never {
   throw new Error(`Invalid profile: ${msg}`);
@@ -30,33 +33,33 @@ function parsePerson(raw: unknown): Person {
   };
 }
 
-function parseGainGoal(raw: unknown, i: number): GainGoal {
-  const o = asRecord(raw, `gainGoals[${i}]`);
-  const cadence = o.cadence === "weekly" ? "weekly" : "daily";
+function asDirection(v: unknown, ctx: string): Direction {
+  if (v !== "gain" && v !== "remove") fail(`${ctx} must be "gain" or "remove"`);
+  return v;
+}
+
+function parseGoal(raw: unknown, i: number): Goal {
+  const o = asRecord(raw, `goals[${i}]`);
   return {
-    id: asString(o.id, `gainGoals[${i}].id`),
-    behavior: asString(o.behavior, `gainGoals[${i}].behavior`),
-    target: asString(o.target, `gainGoals[${i}].target`),
-    cadence,
+    id: asString(o.id, `goals[${i}].id`),
+    name: asString(o.name, `goals[${i}].name`),
+    direction: asDirection(o.direction, `goals[${i}].direction`),
+    target: optString(o.target),
+    cadence: o.cadence === "weekly" ? "weekly" : "daily",
     window: optString(o.window),
     cue: optString(o.cue),
     expires: optString(o.expires),
   };
 }
 
-function parseRemoveGoal(raw: unknown, i: number): RemoveGoal {
-  const o = asRecord(raw, `removeGoals[${i}]`);
-  const strategy = o.strategy === "stop" ? "stop" : "taper";
-  const baseline = typeof o.baselinePerDay === "number" ? o.baselinePerDay : null;
-  return {
-    id: asString(o.id, `removeGoals[${i}].id`),
-    behavior: asString(o.behavior, `removeGoals[${i}].behavior`),
-    strategy,
-    baselinePerDay: baseline,
-    targetPerDay: asString(o.targetPerDay, `removeGoals[${i}].targetPerDay`),
-    horizon: asString(o.horizon, `removeGoals[${i}].horizon`),
-    window: optString(o.window),
-  };
+function parseGoals(raw: unknown): Goal[] {
+  const goals = asArray(raw, "goals").map(parseGoal);
+  const ids = new Set<string>();
+  for (const { id } of goals) {
+    if (ids.has(id)) fail(`goal id "${id}" is used more than once`);
+    ids.add(id);
+  }
+  return goals;
 }
 
 function asArray(v: unknown, ctx: string): unknown[] {
@@ -69,13 +72,33 @@ export function parseProfile(raw: unknown): Profile {
   const o = asRecord(raw, "profile");
   return {
     person: parsePerson(o.person),
-    gainGoals: asArray(o.gainGoals, "gainGoals").map(parseGainGoal),
-    removeGoals: asArray(o.removeGoals, "removeGoals").map(parseRemoveGoal),
+    goals: parseGoals(o.goals),
   };
 }
 
-/** Read and validate a profile from disk. Defaults to the local (gitignored) profile. */
-export function loadProfile(path = "data/profile.json"): Profile {
+/** Turn a goal name into a readable id: "Read more books" becomes "read-more-books". */
+function goalId(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Create a goal from its name. Returns a new profile; the one passed in is unchanged. */
+export function addGoal(profile: Profile, goal: NewGoal): Profile {
+  return parseProfile({
+    ...profile,
+    goals: [...profile.goals, { ...goal, id: goalId(goal.name) }],
+  });
+}
+
+/** Read and validate a profile from disk. */
+export function loadProfile(path = PROFILE_PATH): Profile {
   const text = readFileSync(path, "utf8");
   return parseProfile(JSON.parse(text));
+}
+
+/** Write a profile to disk, so goals created while running persist. */
+export function saveProfile(profile: Profile, path = PROFILE_PATH): void {
+  writeFileSync(path, `${JSON.stringify(profile, null, 2)}\n`);
 }

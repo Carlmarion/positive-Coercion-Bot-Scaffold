@@ -5,34 +5,26 @@ export interface Person {
   timezone: string;
 }
 
-/** A behavior to build. The gain direction of the central lever. */
-export interface GainGoal {
-  id: string;
-  behavior: string; // "Play guitar"
-  target: string; // "20 min/day"
+/** Build a wanted behavior (gain) or reduce an unwanted one (remove). */
+export type Direction = "gain" | "remove";
+
+/** Something the person wants to change. Named by them and created at any time. */
+export interface Goal {
+  id: string; // derived from the name on creation, stable afterwards
+  name: string; // in the person's own words
+  direction: Direction;
+  target: string | null; // what success looks like, free text
   cadence: "daily" | "weekly";
-  window: string | null; // when it fits, e.g. "evening ~20:00" — the nudge time
-  cue: string | null; // the trigger that fires the behavior
-  expires: string | null; // for time-boxed goals, e.g. "end of this week"
+  window: string | null; // when a nudge helps most, free text
+  cue: string | null; // what triggers the behavior
+  expires: string | null; // for time-boxed goals, free text
 }
 
-/**
- * A behavior to reduce or stop. The remove direction of the lever.
- * `taper` shapes the behavior downward over a horizon toward a target rate;
- * `stop` aims for zero. Baseline may be unknown at first and measured in week 1.
- */
-export interface RemoveGoal {
-  id: string;
-  behavior: string; // "Cigarettes"
-  strategy: "taper" | "stop";
-  baselinePerDay: number | null; // current rate; null = measure first
-  targetPerDay: string; // "3-4/day"
-  horizon: string; // "1 month"
-  window: string | null; // high-risk window(s) where the urge tends to hit
-}
+/** What is needed to create a goal; everything else has a default. */
+export type NewGoal = Pick<Goal, "name" | "direction"> & Partial<Omit<Goal, "id">>;
 
+/** Who the person is and what they are working on. Goals start empty and grow over time. */
 export interface Profile {
   person: Person;
-  gainGoals: GainGoal[];
-  removeGoals: RemoveGoal[];
+  goals: Goal[];
 }
