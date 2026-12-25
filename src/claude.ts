@@ -1,7 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { config } from "./config.js";
-import type { SelectedGoal } from "./goals.js";
-import type { GainGoal, Person, RemoveGoal } from "./types.js";
+import type { Goal, Person } from "./types.js";
 
 const MODEL = "claude-opus-4-8";
 
@@ -23,20 +22,15 @@ A REMOVE nudge reduces an unwanted behavior: it is an inhibitory if-then deliver
 
 Output ONLY the message text to send. No preamble, no quotes, no explanation.`;
 
-function gainContext(g: GainGoal): string {
+/** Describe a goal for the prompt, leaving out whatever the person has not specified. */
+export function goalContext(goal: Goal): string {
+  const [action, windowLabel] =
+    goal.direction === "gain" ? ["build", "Preferred window"] : ["reduce", "High-risk window"];
   const bits = [
-    `Behavior to build: "${g.behavior}" (target: ${g.target}, ${g.cadence}).`,
-    g.window ? `Preferred window: ${g.window}.` : "",
-    g.cue ? `Cue: ${g.cue}.` : "",
-  ];
-  return bits.filter(Boolean).join(" ");
-}
-
-function removeContext(g: RemoveGoal): string {
-  const baseline = g.baselinePerDay != null ? `, from a baseline of ~${g.baselinePerDay}/day` : "";
-  const bits = [
-    `Behavior to reduce: "${g.behavior}" (${g.strategy} toward ${g.targetPerDay} over ${g.horizon}${baseline}).`,
-    g.window ? `High-risk context: ${g.window}.` : "",
+    `Behavior to ${action}: "${goal.name}" (${goal.cadence}).`,
+    goal.target ? `Target: ${goal.target}.` : "",
+    goal.window ? `${windowLabel}: ${goal.window}.` : "",
+    goal.cue ? `Cue: ${goal.cue}.` : "",
   ];
   return bits.filter(Boolean).join(" ");
 }
@@ -60,11 +54,10 @@ export function nudgeText(message: Pick<Anthropic.Message, "content" | "stop_rea
 /** Ask Claude to write the nudge in the system's voice, grounded in this goal and moment. */
 export async function generateNudge(
   person: Person,
-  selected: SelectedGoal,
+  goal: Goal,
   localTime: string,
 ): Promise<string> {
   const client = new Anthropic({ apiKey: config.anthropicApiKey() });
-  const context = selected.kind === "gain" ? gainContext(selected.goal) : removeContext(selected.goal);
 
   const message = await client.messages.create({
     model: MODEL,
@@ -73,7 +66,7 @@ export async function generateNudge(
     messages: [
       {
         role: "user",
-        content: `Person: ${person.name} (timezone ${person.timezone}). Current local time: ${localTime}.\nDirection: ${selected.kind}.\n${context}\nWrite the single nudge to send now.`,
+        content: `Person: ${person.name} (timezone ${person.timezone}). Current local time: ${localTime}.\nDirection: ${goal.direction}.\n${goalContext(goal)}\nWrite the single nudge to send now.`,
       },
     ],
   });
