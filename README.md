@@ -37,6 +37,6 @@ of truth lives in the concept repo; this repo is where the concept becomes somet
 ## Scripts
 
 - `npm run ping` — send yourself a proactive test message
-- `npm run nudge [-- <goal-id>]` — have Claude write one nudge from `data/profile.json` and send it (needs `ANTHROPIC_API_KEY`)
+- `npm run nudge [-- <goal-id>]` — have Claude write one nudge from `data/profile.json` and send it (needs `ANTHROPIC_API_KEY`). Expired goals are skipped; `expires` is the last active day, as `YYYY-MM-DD` in the person's timezone
 - `npm run whoami` — print chat ids that have messaged the bot (setup helper)
 - `npm run typecheck` — TypeScript check, no emit

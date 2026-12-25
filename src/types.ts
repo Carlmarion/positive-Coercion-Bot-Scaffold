@@ -17,7 +17,7 @@ export interface Goal {
   cadence: "daily" | "weekly";
   window: string | null; // when a nudge helps most, free text
   cue: string | null; // what triggers the behavior
-  expires: string | null; // for time-boxed goals, free text
+  expires: string | null; // last active day (YYYY-MM-DD) for time-boxed goals
 }
 
 /** What is needed to create a goal; everything else has a default. */
