@@ -7,10 +7,12 @@
   "scripts": {
     "ping": "tsx src/ping.ts",
     "whoami": "tsx src/whoami.ts",
+    "nudge": "tsx src/nudge.ts",
     "test": "node --import tsx --test src/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
     "dotenv": "^16.4.5"
   },
   "devDependencies": {
